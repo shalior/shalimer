@@ -1,0 +1,23 @@
+[Unit]
+Description=Shalimer Todo Backend Service
+Documentation=https://github.com/shalior/shalimer
+After=network.target
+
+[Service]
+Type=simple
+User=shalimer
+Group=shalimer
+EnvironmentFile=/etc/shalimer/shalimer.env
+ExecStart=/usr/local/bin/shalimer-backend serve --host=${HOST} --port=${PORT}
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/shalimer
+
+[Install]
+WantedBy=multi-user.target

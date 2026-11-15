@@ -1,0 +1,183 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  meta:
+    name: Verify Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read and validate package versions
+        id: version
+        run: |
+          APP_VERSION=$(node -p "require('./app/package.json').version")
+          BACKEND_VERSION=$(node -p "require('./backend/package.json').version")
+          ANDROID_VERSION=$(node -p "require('./android-app/package.json').version")
+          TAG="v${APP_VERSION}"
+
+          if [ "$BACKEND_VERSION" != "$APP_VERSION" ] || [ "$ANDROID_VERSION" != "$APP_VERSION" ]; then
+            echo "Version mismatch: app=${APP_VERSION}, backend=${BACKEND_VERSION}, android=${ANDROID_VERSION}" >&2
+            exit 1
+          fi
+
+          if [ "${{ github.ref_type }}" = "tag" ] && [ "${{ github.ref_name }}" != "$TAG" ]; then
+            echo "Git tag ${{ github.ref_name }} does not match package version ${TAG}" >&2
+            exit 1
+          fi
+
+          echo "version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+  build-desktop:
+    name: Build Desktop Packages & Backend Binaries
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Linux packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libarchive-tools zstd xz-utils
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: bun install --frozen-lockfile
+
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Build client-only Electron packages (.pkg.tar.zst, .AppImage, .deb)
+        working-directory: app
+        run: npm run dist -- --publish never
+
+      - name: Build bundled Electron packages (.pkg.tar.zst, .AppImage, .deb)
+        working-directory: app
+        run: npm run dist:bundled -- --publish never
+
+      - name: Build standalone backend binaries and stage release assets
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p release-assets
+
+          cp "app/dist/shalimer-${VERSION}.pkg.tar.zst" release-assets/
+          cp "app/dist/Shalimer-${VERSION}.AppImage" release-assets/
+          cp "app/dist/shalimer_${VERSION}_amd64.deb" release-assets/
+
+          cp "app/dist/shalimer-bundled-${VERSION}.pkg.tar.zst" release-assets/
+          cp "app/dist/Shalimer-bundled-${VERSION}.AppImage" release-assets/
+          cp "app/dist/shalimer-bundled_${VERSION}_amd64.deb" release-assets/
+
+          (cd backend && bun run build)
+          cp backend/dist/shalimer-backend release-assets/shalimer-backend-linux-x64
+
+          (cd backend && bun run build:arm64)
+          cp backend/dist/shalimer-backend release-assets/shalimer-backend-linux-arm64
+
+          ls -lh release-assets
+
+      - name: Upload desktop and backend artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-and-backend-assets
+          path: release-assets/*
+          if-no-files-found: error
+
+  build-android:
+    name: Build Android APK
+    needs: meta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Android app dependencies
+        working-directory: android-app
+        run: npm ci
+
+      - name: Build Android debug APK
+        working-directory: android-app
+        run: npm run build:apk
+
+      - name: Stage APK artifact
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p release-assets
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk "release-assets/shalimer-${VERSION}-debug.apk"
+          ls -lh release-assets
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-assets
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [meta, build-desktop, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        working-directory: release-assets
+        run: |
+          rm -f SHA256SUMS.txt
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.meta.outputs.tag }}
+          name: Shalimer ${{ needs.meta.outputs.tag }}
+          draft: ${{ github.event_name == 'workflow_dispatch' }}
+          generate_release_notes: true
+          files: release-assets/*

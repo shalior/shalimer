@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.shalior.shalimer",
+  "appName": "Shalimer",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

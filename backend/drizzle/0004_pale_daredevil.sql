@@ -1,0 +1,1 @@
+ALTER TABLE `tags` ADD `archived` integer DEFAULT false NOT NULL;

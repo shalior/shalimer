@@ -1,0 +1,91 @@
+{
+  "name": "shalimer",
+  "version": "0.9.0",
+  "description": "A keyboard-driven todo app for Omarchy, with AI help and an MCP server.",
+  "main": "src/main.js",
+  "homepage": "https://github.com/shalior/shalimer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shalior/shalimer.git"
+  },
+  "bugs": "https://github.com/shalior/shalimer/issues",
+  "author": "Ali Shalior",
+  "desktopName": "shalimer",
+  "license": "MIT",
+  "scripts": {
+    "build:css": "tailwindcss -i src/input.css -o src/style.css --minify",
+    "build:js": "esbuild src/renderer.jsx --bundle --outfile=src/renderer.js --format=iife --platform=browser",
+    "build": "npm run build:css && npm run build:js",
+    "prestart": "npm run build",
+    "start": "electron .",
+    "check": "npm run build && node --check src/main.js && node --check src/ai.js && node --check src/preload.js && node --check src/renderer.js",
+    "test": "npm run build && node --test test/omarchyTheme.test.js test/optimisticStore.test.js test/sharedState.test.js test/e2e.test.js",
+    "build:backend": "cd ../backend && bun run build",
+    "dist": "npm run build && electron-builder --linux pacman AppImage deb",
+    "dist:pacman": "npm run build && electron-builder --linux pacman",
+    "dist:appimage": "npm run build && electron-builder --linux AppImage",
+    "dist:deb": "npm run build && electron-builder --linux deb",
+    "dist:bundled": "npm run build && npm run build:backend && electron-builder --linux pacman AppImage deb --config electron-builder.bundled.js",
+    "dist:bundled:pacman": "npm run build && npm run build:backend && electron-builder --linux pacman --config electron-builder.bundled.js",
+    "dist:bundled:appimage": "npm run build && npm run build:backend && electron-builder --linux AppImage --config electron-builder.bundled.js",
+    "dist:bundled:deb": "npm run build && npm run build:backend && electron-builder --linux deb --config electron-builder.bundled.js"
+  },
+  "build": {
+    "appId": "io.github.shalior.shalimer",
+    "productName": "Shalimer",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "pacman",
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office",
+      "executableName": "shalimer",
+      "maintainer": "Ali Shalior",
+      "syncDesktopName": true
+    },
+    "pacman": {
+      "artifactName": "${name}-${version}.pkg.tar.zst",
+      "fpm": [
+        "--pacman-compression",
+        "zstd"
+      ],
+      "depends": [
+        "gtk3",
+        "nss",
+        "alsa-lib"
+      ]
+    },
+    "deb": {
+      "artifactName": "${name}_${version}_${arch}.deb"
+    },
+    "appImage": {
+      "artifactName": "${productName}-${version}.AppImage"
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "electron": "^44.5.1",
+    "electron-builder": "^26.15.3",
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "^4.3.3"
+  },
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "2.0.81",
+    "ai": "6.0.301",
+    "dompurify": "^3.4.17",
+    "eventsource-parser": "^3.0.8",
+    "marked": "^18.1.1",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "zod": "4.6.5"
+  }
+}

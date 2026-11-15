@@ -1,0 +1,255 @@
+@import "tailwindcss";
+
+@source "./**/*.{jsx,js,html}";
+
+@theme {
+  --color-bg: var(--bg, #1a1b26);
+  --color-surface: var(--surface, #16161e);
+  --color-surface-card: var(--surface-card, #1f2335);
+  --color-fg: var(--fg, #c0caf5);
+  --color-muted: var(--muted, #565f89);
+  --color-accent: var(--accent, #7aa2f7);
+  --color-accent-hover: var(--accent-hover, #89b4fa);
+  --color-selected: var(--selected, #283457);
+  --color-done: var(--done, #414868);
+  --color-error: var(--error, #f7768e);
+  --color-success: var(--success, #9ece6a);
+
+  --font-mono: var(--font, "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+}
+
+:root {
+  --bg: #1a1b26;
+  --surface: #16161e;
+  --surface-card: #1f2335;
+  --fg: #c0caf5;
+  --muted: #565f89;
+  --accent: #7aa2f7;
+  --accent-hover: #89b4fa;
+  --selected: #283457;
+  --done: #414868;
+  --error: #f7768e;
+  --success: #9ece6a;
+  --font: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+
+/* Custom scrollbars for clean terminal aesthetic */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #3b4261;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Drag over highlight state */
+.drag-over {
+  outline: 2px dashed var(--accent) !important;
+  background-color: rgba(122, 162, 247, 0.15) !important;
+}
+
+/* Markdown content rendered typography */
+.markdown-body {
+  color: var(--fg);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.markdown-body h1 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+  border-bottom: 1px solid rgba(122, 162, 247, 0.25);
+  padding-bottom: 0.35rem;
+  margin-top: 1rem;
+  margin-bottom: 0.65rem;
+}
+.markdown-body h1:first-child {
+  margin-top: 0;
+}
+.markdown-body h2 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 0.85rem;
+  margin-bottom: 0.45rem;
+}
+.markdown-body h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-top: 0.7rem;
+  margin-bottom: 0.35rem;
+}
+.markdown-body p {
+  margin-top: 0;
+  margin-bottom: 0.65rem;
+}
+.markdown-body ul, .markdown-body ol {
+  margin-top: 0;
+  margin-bottom: 0.65rem;
+  padding-left: 1.35rem;
+}
+.markdown-body ul {
+  list-style-type: disc;
+}
+.markdown-body ol {
+  list-style-type: decimal;
+}
+.markdown-body li {
+  margin-bottom: 0.25rem;
+}
+.markdown-body blockquote {
+  margin: 0.75rem 0;
+  padding: 0.4rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  background-color: rgba(40, 52, 87, 0.3);
+  color: var(--muted);
+  border-radius: 0 4px 4px 0;
+}
+.markdown-body code {
+  font-family: var(--font);
+  font-size: 0.85em;
+  padding: 0.15em 0.35em;
+  border-radius: 3px;
+  background-color: var(--selected);
+  color: var(--accent);
+  border: 1px solid rgba(122, 162, 247, 0.2);
+}
+.markdown-body pre {
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.85rem;
+  background-color: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent);
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.markdown-body pre code {
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  font-size: 12px;
+  color: var(--fg);
+}
+.markdown-body hr {
+  border: none;
+  border-top: 1px solid rgba(86, 95, 137, 0.3);
+  margin: 1rem 0;
+}
+.markdown-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.markdown-body a:hover {
+  color: #89b4fa;
+}
+.markdown-body table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 12px;
+}
+.markdown-body th, .markdown-body td {
+  border: 1px solid #2f3549;
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+}
+.markdown-body th {
+  background-color: rgba(40, 52, 87, 0.4);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.markdown-body input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+@keyframes shalimer-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner-ring {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 9999px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-top-color: var(--accent);
+  animation: shalimer-spin 700ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner-ring {
+    animation-duration: 2400ms;
+  }
+}
+
+/* Compact density override toggled via html[data-density="compact"] */
+[data-density="compact"] #list {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+[data-density="compact"] #list ul {
+  gap: 0.125rem;
+}
+[data-density="compact"] .item-todo {
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+  font-size: 13.5px;
+}
+[data-density="compact"] .item-subtask {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-size: 12.75px;
+}
+[data-density="compact"] .item-attachment {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+  font-size: 12px;
+}

@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@source "./**/*.{jsx,js,html}";
+
+@theme {
+  --color-bg: #1a1b26;
+  --color-surface: #16161e;
+  --color-surface-card: #1f2335;
+  --color-fg: #c0caf5;
+  --color-muted: #565f89;
+  --color-accent: #7aa2f7;
+  --color-accent-hover: #89b4fa;
+  --color-selected: #283457;
+  --color-done: #414868;
+  --color-error: #f7768e;
+  --color-success: #9ece6a;
+
+  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --bg: #1a1b26;
+  --fg: #c0caf5;
+  --muted: #565f89;
+  --accent: #7aa2f7;
+  --selected: #283457;
+  --done: #414868;
+  --error: #f7768e;
+  --success: #9ece6a;
+  --font: ui-monospace, SFMono-Regular, "JetBrains Mono", monospace;
+  color-scheme: dark;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  overflow: hidden;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Modern Web Guidance: Swipe-to-reveal container using CSS Scroll Snap */
+.swipe-reveal-container {
+  display: grid;
+  grid-template-columns: 100% max-content;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-x: chain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .swipe-reveal-container {
+    scroll-behavior: smooth;
+  }
+
+  @keyframes toast-enter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+
+  .toast-enter {
+    animation: toast-enter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+.swipe-reveal-container::-webkit-scrollbar {
+  display: none;
+}
+
+.swipe-reveal-content {
+  scroll-snap-align: start;
+  scroll-initial-target: nearest;
+  min-width: 100%;
+}
+
+.swipe-reveal-actions {
+  scroll-snap-align: end;
+  display: flex;
+  align-items: stretch;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #3b4261;
+  border-radius: 2px;
+}
+
+/* Markdown styling */
+.markdown-body {
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.markdown-body h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+  border-bottom: 1px solid rgba(122, 162, 247, 0.25);
+  padding-bottom: 0.35rem;
+  margin-top: 1rem;
+  margin-bottom: 0.65rem;
+}
+.markdown-body h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 0.85rem;
+  margin-bottom: 0.45rem;
+}
+.markdown-body h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-top: 0.7rem;
+  margin-bottom: 0.35rem;
+}
+.markdown-body p {
+  margin-top: 0;
+  margin-bottom: 0.65rem;
+}
+.markdown-body ul, .markdown-body ol {
+  margin-top: 0;
+  margin-bottom: 0.65rem;
+  padding-left: 1.35rem;
+}
+.markdown-body ul {
+  list-style-type: disc;
+}
+.markdown-body ol {
+  list-style-type: decimal;
+}
+.markdown-body li {
+  margin-bottom: 0.25rem;
+}
+.markdown-body blockquote {
+  margin: 0.75rem 0;
+  padding: 0.4rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  background-color: rgba(40, 52, 87, 0.3);
+  color: var(--muted);
+  border-radius: 0 4px 4px 0;
+}
+.markdown-body code {
+  font-family: var(--font);
+  font-size: 0.85em;
+  padding: 0.15em 0.35em;
+  border-radius: 3px;
+  background-color: var(--selected);
+  color: var(--accent);
+  border: 1px solid rgba(122, 162, 247, 0.2);
+}
+.markdown-body pre {
+  margin: 0.75rem 0;
+  padding: 0.65rem 0.85rem;
+  background-color: #16161e;
+  border: 1px solid #2f3549;
+  border-radius: 6px;
+  overflow-x: auto;
+}
+.markdown-body hr {
+  border: none;
+  border-top: 1px solid rgba(86, 95, 137, 0.3);
+  margin: 1rem 0;
+}
+
+.markdown-body input[type="checkbox"] {
+  accent-color: var(--accent);
+  cursor: pointer;
+  margin-right: 0.45rem;
+  vertical-align: middle;
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Dedicated drag handle for touch reordering (scoping touch-action: none strictly to the grip) */
+.drag-handle {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.drag-handle.dragging {
+  cursor: grabbing;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

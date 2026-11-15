@@ -1,0 +1,33 @@
+{
+	"name": "shalimer-backend",
+	"version": "0.9.0",
+	"license": "MIT",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"dev": "bun --watch src/main.ts serve --no-auth",
+		"mcp": "bun src/main.ts mcp",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check .",
+		"format": "biome check --write .",
+		"db:generate": "drizzle-kit generate",
+		"build": "bun build src/main.ts --compile --minify --sourcemap --bytecode --format=esm --target=bun-linux-x64 --outfile dist/shalimer-backend",
+		"build:arm64": "bun build src/main.ts --compile --minify --sourcemap --bytecode --format=esm --target=bun-linux-arm64 --outfile dist/shalimer-backend"
+	},
+	"dependencies": {
+		"@hono/zod-validator": "0.9.1",
+		"@modelcontextprotocol/client": "2.3.1",
+		"@modelcontextprotocol/hono": "2.0.2",
+		"@modelcontextprotocol/server": "2.3.1",
+		"drizzle-orm": "0.45.3",
+		"hono": "4.13.13",
+		"zod": "4.6.5"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.5.15",
+		"@types/bun": "latest",
+		"drizzle-kit": "0.31.11",
+		"typescript": "7.0.2"
+	}
+}
