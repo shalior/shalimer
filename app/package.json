@@ -19,7 +19,7 @@
     "prestart": "npm run build",
     "start": "electron .",
     "check": "npm run build && node --check src/main.js && node --check src/ai.js && node --check src/preload.js && node --check src/renderer.js",
-    "test": "npm run build && node --test test/omarchyTheme.test.js test/optimisticStore.test.js test/sharedState.test.js test/e2e.test.js",
+    "test": "npm run build && node --test \"test/**/*.test.js\"",
     "build:backend": "cd ../backend && bun run build",
     "dist": "npm run build && electron-builder --linux pacman AppImage deb",
     "dist:pacman": "npm run build && electron-builder --linux pacman",
