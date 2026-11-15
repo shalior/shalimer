@@ -1970,9 +1970,7 @@ describe('Electron Todo App E2E Tests', () => {
     pressKey(window, 'T');
     await waitFor(() => window.document.getElementById('tag-modal') !== null);
     const tagRow = await waitFor(() => window.document.querySelector('[data-tag-name="legacy-proj"]'));
-    const archiveBtn = Array.from(tagRow.querySelectorAll('button')).find((b) =>
-      b.textContent.trim() === 'Archive'
-    );
+    const archiveBtn = tagRow.querySelector('button[title^="Archive tag"]');
     assert.ok(archiveBtn);
     archiveBtn.click();
 
@@ -2002,8 +2000,8 @@ describe('Electron Todo App E2E Tests', () => {
 
     // Verify archived tag is now visible in the expanded archived section
     const unarchiveBtn = await waitFor(() => {
-      const btns = Array.from(window.document.querySelectorAll('#tag-modal button'));
-      return btns.find((b) => b.textContent.trim() === 'Unarchive');
+      const archivedRow = window.document.querySelector('#tag-modal [data-tag-name="legacy-proj"]');
+      return archivedRow ? archivedRow.querySelector('button[title^="Unarchive tag"]') : null;
     });
     assert.ok(unarchiveBtn);
     unarchiveBtn.click();
