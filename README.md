@@ -228,16 +228,16 @@ The Electron app can be packaged in two ways:
 
 Install the pacman package on Arch:
 ```sh
-sudo pacman -U app/dist/shalimer-0.9.1.pkg.tar.zst
+sudo pacman -U app/dist/shalimer-0.9.2.pkg.tar.zst
 # Or for the bundled variant:
-sudo pacman -U app/dist/shalimer-bundled-0.9.1.pkg.tar.zst
+sudo pacman -U app/dist/shalimer-bundled-0.9.2.pkg.tar.zst
 ```
 
 Install the deb package on Ubuntu / Debian:
 ```sh
-sudo dpkg -i app/dist/shalimer_0.9.1_amd64.deb
+sudo dpkg -i app/dist/shalimer_0.9.2_amd64.deb
 # Or for the bundled variant:
-sudo dpkg -i app/dist/shalimer-bundled_0.9.1_amd64.deb
+sudo dpkg -i app/dist/shalimer-bundled_0.9.2_amd64.deb
 # If missing dependencies:
 sudo apt-get install -f
 ```

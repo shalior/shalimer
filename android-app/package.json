@@ -1,6 +1,6 @@
 {
   "name": "shalimer-android",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "Android mobile client for Shalimer todo app",
   "license": "MIT",
