@@ -1,5 +1,9 @@
-import React, { useMemo, useEffect, useRef } from 'react';
+import React, { useMemo, useEffect, useRef, useCallback } from 'react';
 import { useTodo } from '../context/TodoContext';
+import { useDragReorder } from '../hooks/useDragReorder';
+
+const getTagId = (tag) => tag.id;
+const getTagLabel = (tag) => `#${tag.name}`;
 
 export function TagNav() {
   const {
@@ -8,11 +12,41 @@ export function TagNav() {
     selectedTagId,
     setSelectedTagId,
     openTagModal,
+    reorderTags,
     prefixActive,
+    run,
     say,
   } = useTodo();
 
   const navContainerRef = useRef(null);
+
+  const handleReorderTags = useCallback(
+    (nextIds) => {
+      run(null, () => reorderTags(nextIds));
+    },
+    [run, reorderTags]
+  );
+
+  const {
+    armingId,
+    draggingId,
+    isDragging,
+    liveMessage,
+    registerItem,
+    handlePointerDown,
+    shouldSuppressClick,
+  } = useDragReorder({
+    items: activeTags,
+    getId: getTagId,
+    getLabel: getTagLabel,
+    axis: 'horizontal',
+    holdDelayMs: 180,
+    touchHoldDelayMs: 220,
+    dragDistancePx: 7,
+    scrollContainerRef: navContainerRef,
+    onReorder: handleReorderTags,
+    onStatus: say,
+  });
 
   const allCount = todos.length;
 
@@ -29,7 +63,7 @@ export function TagNav() {
 
   // Scroll active tag into view whenever selection changes or tags update
   useEffect(() => {
-    if (!navContainerRef.current) return;
+    if (isDragging || !navContainerRef.current) return;
     const activeEl = navContainerRef.current.querySelector('[data-active="true"]');
     if (!activeEl) return;
 
@@ -42,7 +76,7 @@ export function TagNav() {
       block: 'nearest',
       inline: 'nearest',
     });
-  }, [selectedTagId, activeTags]);
+  }, [selectedTagId, activeTags, isDragging]);
 
   // Allow horizontal scrolling with standard mouse wheel over the tags bar
   useEffect(() => {
@@ -65,6 +99,10 @@ export function TagNav() {
 
   return (
     <div className="tag-nav-container border-b border-selected/40 bg-surface/30 select-none">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {liveMessage}
+      </div>
+
       {prefixActive && (
         <div className="px-4 py-1 bg-accent/20 border-b border-accent/40 flex items-center justify-between text-xs font-mono">
           <div className="flex items-center gap-2 text-accent">
@@ -79,14 +117,14 @@ export function TagNav() {
       <div className="flex items-center justify-between px-3 py-1.5 gap-2 text-xs font-mono">
         <div
           ref={navContainerRef}
-          className="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar scroll-smooth"
+          className="tag-reorder-list flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto no-scrollbar py-0.5 px-0.5"
         >
-          {/* Tab 1: All */}
+          {/* Tab 1: All (pinned) */}
           <button
             type="button"
             data-active={selectedTagId === 'all'}
             onClick={() => handleSelect('all', 'all')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0 border scroll-mx-2 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 border scroll-mx-3 ${
               selectedTagId === 'all'
                 ? 'bg-selected text-accent font-semibold border-accent/50 shadow-xs'
                 : 'text-muted hover:text-fg hover:bg-selected/30 border-transparent'
@@ -106,28 +144,43 @@ export function TagNav() {
             <span className="text-[10px] opacity-60">({allCount})</span>
           </button>
 
-          {/* Tags 2..9 and beyond */}
+          {/* Tags 2..9 and beyond (hold & drag to reorder) */}
           {activeTags.map((tag, idx) => {
             const isSelected = String(selectedTagId) === String(tag.id);
             const hotkeyNum = idx + 2 <= 9 ? idx + 2 : null;
             const tagTodosCount = tagCounts[tag.id] || 0;
             const tagColor = tag.color || '#7aa2f7';
+            const isArming = armingId === tag.id;
+            const isTagDragging = draggingId === tag.id;
+            const canReorder = activeTags.length > 1;
 
             return (
               <button
                 key={`tab-${tag.id}`}
+                ref={registerItem(tag.id)}
                 type="button"
+                data-tag-id={tag.id}
                 data-active={isSelected}
-                onClick={() => handleSelect(tag.id, tag.name)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all cursor-pointer whitespace-nowrap shrink-0 border scroll-mx-2 ${
+                data-arming={isArming ? 'true' : undefined}
+                data-dragging={isTagDragging ? 'true' : undefined}
+                onPointerDown={(e) => handlePointerDown(e, tag, idx)}
+                onContextMenu={(e) => {
+                  if (isArming || isTagDragging) e.preventDefault();
+                }}
+                onClick={() => {
+                  if (shouldSuppressClick()) return;
+                  handleSelect(tag.id, tag.name);
+                }}
+                style={{ '--tag-color': tagColor, '--hold-delay': '180ms' }}
+                className={`tag-reorder-item flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 border scroll-mx-3 ${
                   isSelected
                     ? 'bg-selected text-fg font-semibold border-accent/50 shadow-xs'
                     : 'text-muted hover:text-fg hover:bg-selected/30 border-transparent'
                 }`}
                 title={
                   hotkeyNum
-                    ? `#${tag.name} (Alt+${hotkeyNum} or Ctrl+b, ${hotkeyNum})`
-                    : `#${tag.name}`
+                    ? `#${tag.name} (Alt+${hotkeyNum} or Ctrl+b, ${hotkeyNum})${canReorder ? ' · Hold & drag to reorder' : ''}`
+                    : `#${tag.name}${canReorder ? ' · Hold & drag to reorder' : ''}`
                 }
               >
                 {hotkeyNum && (

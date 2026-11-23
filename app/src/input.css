@@ -30,6 +30,9 @@
   --done: #414868;
   --error: #f7768e;
   --success: #9ece6a;
+  --drop-marker-color: var(--accent);
+  --drop-marker-line: 2px;
+  --drop-marker-ring: 7px;
   --font: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
@@ -85,6 +88,175 @@ body {
 .drag-over {
   outline: 2px dashed var(--accent) !important;
   background-color: rgba(122, 162, 247, 0.15) !important;
+}
+
+/* Tag drag-hold-drop reordering (themeable drop beam + tactile hold-lift) */
+.is-reordering-tag,
+.is-reordering-tag * {
+  cursor: grabbing !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+.tag-reorder-list[data-drop]::before,
+.tag-reorder-list[data-drop]::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* Precision hairline beam in the gap between neighbors */
+.tag-reorder-list[data-drop]::after {
+  left: var(--drop-x);
+  top: var(--drop-y);
+  width: var(--drop-w);
+  height: var(--drop-h);
+  background-color: var(--drop-marker-color);
+  border-radius: 9999px;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--drop-marker-color) 55%, transparent);
+}
+
+/* Horizontal list (TagNav): beam centered on --drop-x with cap ring at top */
+.tag-reorder-list[data-drop="horizontal"]::after {
+  transform: translateX(-50%);
+}
+.tag-reorder-list[data-drop="horizontal"]::before {
+  left: var(--drop-x);
+  top: var(--drop-y);
+  width: var(--drop-marker-ring);
+  height: var(--drop-marker-ring);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  border: 2px solid var(--drop-marker-color);
+  background-color: var(--bg);
+}
+
+/* Vertical list (TagModal): beam centered on --drop-y with cap ring at start */
+.tag-reorder-list[data-drop="vertical"]::after {
+  transform: translateY(-50%);
+}
+.tag-reorder-list[data-drop="vertical"]::before {
+  left: var(--drop-x);
+  top: var(--drop-y);
+  width: var(--drop-marker-ring);
+  height: var(--drop-marker-ring);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  border: 2px solid var(--drop-marker-color);
+  background-color: var(--bg);
+}
+
+@media (forced-colors: active) {
+  .tag-reorder-list[data-drop]::after {
+    background-color: Highlight;
+    box-shadow: none;
+  }
+  .tag-reorder-list[data-drop]::before {
+    border-color: Highlight;
+    background-color: Canvas;
+  }
+}
+
+@keyframes tag-hold-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Tag pill / row arming + lifted drag state */
+.tag-reorder-item {
+  position: relative;
+}
+
+.tag-reorder-item[data-arming="true"] {
+  border-color: color-mix(in srgb, var(--tag-color, var(--accent)) 65%, transparent);
+}
+
+.tag-reorder-item[data-arming="true"]::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: var(--tag-color, var(--accent));
+  transform-origin: left center;
+  animation: tag-hold-fill var(--hold-delay, 180ms) linear forwards;
+  pointer-events: none;
+}
+
+.tag-reorder-item[data-dragging="true"] {
+  position: relative;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--tag-color, var(--accent)) 80%, transparent);
+  background-color: var(--selected);
+  box-shadow:
+    0 10px 24px -4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--tag-color, var(--accent)) 55%, transparent);
+  scale: 1.04;
+}
+
+.tag-row.tag-reorder-item[data-dragging="true"],
+.tag-row.tag-reorder-item[data-keyboard-grabbed="true"] {
+  scale: 1.015;
+  z-index: 40;
+  border-color: color-mix(in srgb, var(--tag-color, var(--accent)) 85%, transparent);
+  background-color: var(--selected);
+  box-shadow:
+    0 10px 24px -4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px color-mix(in srgb, var(--tag-color, var(--accent)) 55%, transparent);
+}
+
+.tag-reorder-item[data-settling="true"] {
+  position: relative;
+  z-index: 30;
+}
+
+/* Dedicated grip handle inside TagModal rows */
+.tag-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  opacity: 0.65;
+  transition: opacity 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.tag-drag-handle:is(:hover, :focus-visible),
+.tag-row:hover .tag-drag-handle {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--selected) 85%, transparent);
+  color: var(--accent);
+}
+
+.tag-drag-handle[aria-pressed="true"] {
+  opacity: 1;
+  background-color: var(--accent);
+  color: var(--bg);
+}
+
+.tag-row:has(.tag-drag-handle:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-reorder-item[data-arming="true"]::after {
+    animation: none;
+    transform: scaleX(1);
+  }
+  .tag-reorder-item[data-dragging="true"],
+  .tag-row.tag-reorder-item[data-dragging="true"],
+  .tag-row.tag-reorder-item[data-keyboard-grabbed="true"] {
+    scale: 1;
+  }
 }
 
 /* Markdown content rendered typography */

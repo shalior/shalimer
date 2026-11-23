@@ -227,6 +227,16 @@ describe('Electron Todo App E2E Tests', () => {
     const { window } = dom;
 
     window.Element.prototype.scrollIntoView = () => {};
+    if (!window.PointerEvent) {
+      window.PointerEvent = class PointerEvent extends window.MouseEvent {
+        constructor(type, params = {}) {
+          super(type, params);
+          this.pointerId = params.pointerId ?? 1;
+          this.pointerType = params.pointerType ?? 'mouse';
+          this.isPrimary = params.isPrimary ?? true;
+        }
+      };
+    }
 
     // Mock bridge window.api
     window.api = {
@@ -2112,6 +2122,141 @@ describe('Electron Todo App E2E Tests', () => {
     } finally {
       backend2.stop();
     }
+  });
+
+  it('Flow 30: reorders tags via drag-hold-drop in TagNav and drag/keyboard in TagModal with undo and Escape cancel', async () => {
+    const { window } = await createTestApp();
+
+    const makePointerEvent = (type, { clientX = 0, clientY = 0, pointerId = 1, pointerType = 'mouse', button = 0 } = {}) =>
+      new window.PointerEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button, pointerId, pointerType });
+
+    // Create three fresh tags via API and refresh
+    for (const name of ['drag-alpha', 'drag-beta', 'drag-gamma']) {
+      const res = await window.api.request('POST', '/tags', { name, color: '#7aa2f7' });
+      assert.strictEqual(res.status, 201);
+    }
+    pressKey(window, 'R');
+
+    const getNavTagButtons = () =>
+      Array.from(window.document.querySelectorAll('.tag-nav-container .tag-reorder-item'));
+    const getNavTagNames = () =>
+      getNavTagButtons().map((b) => b.textContent.match(/#([a-z0-9-]+)/)?.[1]);
+
+    await waitFor(() => getNavTagNames().includes('drag-gamma'));
+    const initialOrder = getNavTagNames();
+    const totalTags = initialOrder.length;
+    assert.ok(totalTags >= 3);
+    const lastIdx = totalTags - 1;
+    const lastTagName = initialOrder[lastIdx];
+
+    // Stub bounding rects horizontally for TagNav items so layout-midpoint detection works in jsdom
+    const navList = window.document.querySelector('.tag-nav-container .tag-reorder-list');
+    navList.getBoundingClientRect = () => ({
+      left: 0,
+      right: 100 + totalTags * 90,
+      top: 0,
+      bottom: 40,
+      width: 100 + totalTags * 90,
+      height: 40,
+    });
+    const stubNavRects = () => {
+      getNavTagButtons().forEach((el, idx) => {
+        const left = 80 + idx * 90;
+        el.getBoundingClientRect = () => ({
+          left,
+          right: left + 80,
+          top: 6,
+          bottom: 34,
+          width: 80,
+          height: 28,
+        });
+      });
+    };
+    stubNavRects();
+
+    // 1. Hold-and-drag last tag (#drag-gamma) to slot 0 (before first tag, x=90) and drop
+    const gammaBtn = getNavTagButtons()[lastIdx];
+    const gammaStartX = 80 + lastIdx * 90 + 40;
+    gammaBtn.dispatchEvent(makePointerEvent('pointerdown', { clientX: gammaStartX, clientY: 20 }));
+    await waitFor(() => gammaBtn.getAttribute('data-arming') === 'true');
+
+    // Wait for hold delay (180ms) to lift the tag
+    await waitFor(() => gammaBtn.getAttribute('data-dragging') === 'true');
+    assert.ok(window.document.documentElement.classList.contains('is-reordering-tag'));
+
+    // Drag over left edge of first tag -> drop marker appears
+    window.document.dispatchEvent(makePointerEvent('pointermove', { clientX: 90, clientY: 20 }));
+    assert.strictEqual(navList.dataset.drop, 'horizontal');
+
+    // Release to drop -> #drag-gamma moves to index 0
+    window.document.dispatchEvent(makePointerEvent('pointerup', { clientX: 90, clientY: 20 }));
+
+    const expectedAfterDrag = [lastTagName, ...initialOrder.slice(0, lastIdx)];
+    await waitFor(() => getNavTagNames().join(',') === expectedAfterDrag.join(','));
+    assert.strictEqual(navList.dataset.drop, undefined);
+    assert.strictEqual(window.document.documentElement.classList.contains('is-reordering-tag'), false);
+
+    // 2. Escape cancels an in-flight drag without reordering
+    stubNavRects();
+    const firstBtn = getNavTagButtons()[0];
+    firstBtn.dispatchEvent(makePointerEvent('pointerdown', { clientX: 120, clientY: 20 }));
+    await waitFor(() => firstBtn.getAttribute('data-dragging') === 'true');
+    window.document.dispatchEvent(makePointerEvent('pointermove', { clientX: gammaStartX + 30, clientY: 20 }));
+    assert.strictEqual(navList.dataset.drop, 'horizontal');
+    window.document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+    await waitFor(() => firstBtn.getAttribute('data-dragging') === null);
+    assert.deepStrictEqual(getNavTagNames(), expectedAfterDrag);
+
+    // 3. Undo ('u') restores original tag order
+    pressKey(window, 'u');
+    await waitFor(() => getNavTagNames().join(',') === initialOrder.join(','));
+
+    // 4. Open TagModal and test drag handle + keyboard grab-move-drop + Escape cancel without closing modal
+    pressKey(window, 'T');
+    await waitFor(() => window.document.getElementById('tag-modal') !== null);
+
+    const getModalRows = () => Array.from(window.document.querySelectorAll('#tag-modal .tag-row[data-tag-id]'));
+    const getModalNames = () => getModalRows().map((r) => r.getAttribute('data-tag-name'));
+    const getModalHandles = () => Array.from(window.document.querySelectorAll('#tag-modal .tag-drag-handle'));
+    await waitFor(() => getModalHandles().length === totalTags);
+
+    const modalList = window.document.querySelector('#tag-modal .tag-reorder-list');
+    const modalScroll = modalList.closest('.overflow-y-auto');
+    const modalHeight = 120 + totalTags * 44;
+    const modalRect = () => ({ left: 20, right: 420, top: 100, bottom: 100 + modalHeight, width: 400, height: modalHeight });
+    modalList.getBoundingClientRect = modalRect;
+    if (modalScroll) modalScroll.getBoundingClientRect = modalRect;
+    getModalRows().forEach((el, idx) => {
+      const top = 110 + idx * 44;
+      el.getBoundingClientRect = () => ({ left: 24, right: 416, top, bottom: top + 38, width: 392, height: 38 });
+    });
+
+    // Drag first tag via handle down below the last tag
+    const firstModalHandle = getModalHandles()[0];
+    const dropBottomY = 110 + lastIdx * 44 + 34;
+    firstModalHandle.dispatchEvent(makePointerEvent('pointerdown', { clientX: 40, clientY: 129 }));
+    await waitFor(() => getModalRows()[0].getAttribute('data-dragging') === 'true');
+    window.document.dispatchEvent(makePointerEvent('pointermove', { clientX: 40, clientY: dropBottomY }));
+    assert.strictEqual(modalList.dataset.drop, 'vertical');
+    window.document.dispatchEvent(makePointerEvent('pointerup', { clientX: 40, clientY: dropBottomY }));
+
+    const expectedAfterModalDrag = [...initialOrder.slice(1), initialOrder[0]];
+    await waitFor(() => getModalNames().join(',') === expectedAfterModalDrag.join(','));
+
+    // Keyboard grab-move-drop on first handle: Space -> ArrowDown -> Escape cancels without closing TagModal
+    const firstHandleAfter = getModalHandles()[0];
+    firstHandleAfter.focus();
+    firstHandleAfter.dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    await waitFor(() => firstHandleAfter.getAttribute('aria-pressed') === 'true');
+    firstHandleAfter.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    const expectedSwapped = [expectedAfterModalDrag[1], expectedAfterModalDrag[0], ...expectedAfterModalDrag.slice(2)];
+    await waitFor(() => getModalNames().join(',') === expectedSwapped.join(','));
+
+    // Escape cancels keyboard grab and restores order without closing TagModal
+    getModalHandles()[1].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await waitFor(() => getModalNames().join(',') === expectedAfterModalDrag.join(','));
+    assert.ok(window.document.getElementById('tag-modal'), 'TagModal must stay open when Escape cancels keyboard reorder');
   });
 });
 

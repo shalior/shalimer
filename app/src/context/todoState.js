@@ -147,6 +147,20 @@ export function reorderList(list, fromId, toId) {
   return next;
 }
 
+// Moves `fromId` to the gap `insertIndex` (0..list.length) in `list`.
+// Returns the original array reference when the move is a no-op.
+export function moveIdToIndex(list, fromId, insertIndex) {
+  const from = list.indexOf(fromId);
+  if (from < 0) return list;
+  const clamped = Math.max(0, Math.min(insertIndex, list.length));
+  if (clamped === from || clamped === from + 1) return list;
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  const target = clamped > from ? clamped - 1 : clamped;
+  next.splice(target, 0, moved);
+  return next;
+}
+
 export function updateSubtasks(state, todoId, change) {
   return {
     ...state,
@@ -201,6 +215,13 @@ export function moveTag(state, id, delta) {
   while (state.tags[to]?.archived) to += delta;
   if (to < 0 || to >= state.tags.length) return state;
   return { ...state, tags: swap(state.tags, from, to) };
+}
+
+// Orders tags like the backend's applyTagOrder: listed ids first, the rest after.
+export function orderTags(state, ids) {
+  const rank = new Map(ids.map((id, i) => [id, i]));
+  const at = (t) => rank.get(t.id) ?? ids.length;
+  return { ...state, tags: [...state.tags].sort((a, b) => at(a) - at(b)) };
 }
 
 export function addTodoTag(state, todoId, tag) {

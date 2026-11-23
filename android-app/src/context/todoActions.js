@@ -556,6 +556,23 @@ export function createTodoActions({ store, call, ai, ui }) {
 
   const moveTag = (tag, delta) => shift((s, ref, d) => todoState.moveTag(s, ref.tag(tag.id), d), delta, persistTagOrder);
 
+  const reorderTags = async (orderedIds) => {
+    if (!orderedIds?.length) return;
+    const currentTags = store.getState().tags;
+    const previous = currentTags.map((t) => t.id);
+    const preview = todoState.orderTags(store.getState(), orderedIds.map(store.ref.tag));
+    if (preview.tags.every((t, i) => t.id === currentTags[i]?.id)) return;
+    await store.mutate({
+      apply: (s, ref) => todoState.orderTags(s, orderedIds.map(ref.tag)),
+      commit: persistTagOrder,
+      undo: {
+        apply: (s, ref) => todoState.orderTags(s, previous.map(ref.tag)),
+        commit: persistTagOrder,
+      },
+    });
+    return 'Reordered tags. u to undo.';
+  };
+
   // Takes a tag id or a name; the backend creates a tag for an unknown name.
   const addTagToTodo = async (todo, tagIdOrName) => {
     const known = todoState.findTag(store.getState().tags, tagIdOrName);
@@ -684,6 +701,7 @@ export function createTodoActions({ store, call, ai, ui }) {
     unarchiveTag,
     deleteTag,
     moveTag,
+    reorderTags,
     addTagToTodo,
     removeTagFromTodo,
     toggleTodoTag,

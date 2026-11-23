@@ -1,5 +1,6 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useTodo } from '../context/TodoContext';
+import { useDragReorder } from '../hooks/useDragReorder';
 
 const PRESET_COLORS = [
   { name: 'Blue', hex: '#7aa2f7' },
@@ -11,6 +12,25 @@ const PRESET_COLORS = [
   { name: 'Purple', hex: '#bb9af7' },
   { name: 'Magenta', hex: '#f778ba' },
 ];
+
+const getTagId = (tag) => tag.id;
+const getTagLabel = (tag) => `#${tag.name}`;
+
+const GRIP_ICON = (
+  <svg
+    className="w-3.5 h-3.5"
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <circle cx="5.5" cy="3.5" r="1.15" />
+    <circle cx="10.5" cy="3.5" r="1.15" />
+    <circle cx="5.5" cy="8" r="1.15" />
+    <circle cx="10.5" cy="8" r="1.15" />
+    <circle cx="5.5" cy="12.5" r="1.15" />
+    <circle cx="10.5" cy="12.5" r="1.15" />
+  </svg>
+);
 
 export function TagModal() {
   const {
@@ -27,6 +47,7 @@ export function TagModal() {
     unarchiveTag,
     deleteTag,
     moveTag,
+    reorderTags,
     addTagToTodo,
     batchAddTag,
     toggleTodoTag,
@@ -45,6 +66,38 @@ export function TagModal() {
   const [errorMsg, setErrorMsg] = useState('');
 
   const inputRef = useRef(null);
+  const scrollContainerRef = useRef(null);
+  const tagListRef = useRef(null);
+
+  const handleReorderTags = useCallback(
+    (nextIds) => {
+      run(null, () => reorderTags(nextIds));
+    },
+    [run, reorderTags]
+  );
+
+  const {
+    draggingId,
+    keyboardGrabbedId,
+    liveMessage,
+    registerItem,
+    registerHandle,
+    handlePointerDown,
+    handleKeyDown,
+    handleBlur,
+  } = useDragReorder({
+    items: activeTags,
+    getId: getTagId,
+    getLabel: getTagLabel,
+    axis: 'vertical',
+    holdDelayMs: 0,
+    touchHoldDelayMs: 0,
+    scrollContainerRef,
+    listRef: tagListRef,
+    onReorder: handleReorderTags,
+    onStatus: say,
+    disabled: !tagModal.open || editingTagId != null,
+  });
 
   const archivedTags = useMemo(() => tags.filter((t) => t.archived), [tags]);
 
@@ -180,7 +233,10 @@ export function TagModal() {
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto space-y-5 flex-1 pr-1">
+        <div ref={scrollContainerRef} className="overflow-y-auto space-y-5 flex-1 px-1">
+          <div className="sr-only" aria-live="polite" aria-atomic="true">
+            {liveMessage}
+          </div>
           {/* Batch Visual Mode Quick Tagging */}
           {batchTodos.length > 0 && (
             <div className="bg-surface/60 border border-accent/50 rounded-md p-3">
@@ -317,7 +373,10 @@ export function TagModal() {
           {/* Existing Tags List */}
           <div>
             <div className="text-[11px] font-semibold text-accent uppercase tracking-wider mb-2">
-              Tags List <span className="text-muted font-normal text-[10px] lowercase">(order determines 1–9 shortcuts)</span>
+              Tags List{' '}
+              <span className="text-muted font-normal text-[10px] lowercase">
+                ({activeTags.length > 1 ? 'drag to reorder · ' : ''}order determines 1–9 shortcuts)
+              </span>
             </div>
 
             {activeTags.length === 0 ? (
@@ -325,17 +384,25 @@ export function TagModal() {
                 No active tags created yet. Use the form above to add your first tag.
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div ref={tagListRef} className="tag-reorder-list space-y-1.5">
                 {activeTags.map((tag, idx) => {
                   const hotkey = idx + 2 <= 9 ? `Alt+${idx + 2} / Ctrl+b ${idx + 2}` : null;
                   const tagCount = tagCounts[tag.id] || 0;
                   const isEditing = editingTagId === tag.id;
+                  const isTagDragging = draggingId === tag.id;
+                  const isKeyboardGrabbed = keyboardGrabbedId === tag.id;
+                  const tagColor = tag.color || '#7aa2f7';
 
                   return (
                     <div
                       key={`tag-row-${tag.id}`}
+                      ref={registerItem(tag.id)}
+                      data-tag-id={tag.id}
                       data-tag-name={tag.name}
-                      className="tag-row p-2 rounded bg-surface/40 border border-selected/40 hover:border-selected/80 transition-colors flex flex-col gap-1.5"
+                      data-dragging={isTagDragging ? 'true' : undefined}
+                      data-keyboard-grabbed={isKeyboardGrabbed ? 'true' : undefined}
+                      style={{ '--tag-color': tagColor }}
+                      className="tag-row tag-reorder-item p-2 rounded bg-surface/40 border border-selected/40 hover:border-selected/80 transition-colors flex flex-col gap-1.5 scroll-my-3"
                     >
                       {isEditing ? (
                         <div className="flex items-center gap-2 flex-1">
@@ -377,6 +444,21 @@ export function TagModal() {
                         <>
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 flex-1 min-w-0">
+                              {activeTags.length > 1 && (
+                                <button
+                                  ref={registerHandle(tag.id)}
+                                  type="button"
+                                  aria-label={`Reorder #${tag.name}, position ${idx + 1} of ${activeTags.length}`}
+                                  aria-pressed={isKeyboardGrabbed}
+                                  title="Drag to reorder (or Space + Arrows)"
+                                  onPointerDown={(e) => handlePointerDown(e, tag, idx)}
+                                  onKeyDown={(e) => handleKeyDown(e, tag, idx)}
+                                  onBlur={() => handleBlur(tag)}
+                                  className="tag-drag-handle px-1 py-1 -ml-0.5 rounded text-muted flex items-center justify-center shrink-0"
+                                >
+                                  {GRIP_ICON}
+                                </button>
+                              )}
                               {hotkey && (
                                 <kbd className="px-1.5 py-0.2 rounded bg-selected text-accent font-bold text-[10px] border border-selected shrink-0">
                                   {idx + 2}
@@ -384,7 +466,7 @@ export function TagModal() {
                               )}
                               <span
                                 className="w-2.5 h-2.5 rounded-full shrink-0"
-                                style={{ backgroundColor: tag.color || '#7aa2f7' }}
+                                style={{ backgroundColor: tagColor }}
                               />
                               <span className="font-semibold text-fg truncate">
                                 #{tag.name}
@@ -392,6 +474,14 @@ export function TagModal() {
                               <span className="text-[10px] text-muted">
                                 ({tagCount})
                               </span>
+                              {isKeyboardGrabbed && (
+                                <span
+                                  aria-hidden="true"
+                                  className="text-[10px] text-accent/90 ml-1 truncate"
+                                >
+                                  ↑↓ move · Space drop · Esc cancel
+                                </span>
+                              )}
                             </div>
 
                             <div className="flex items-center gap-1 shrink-0">

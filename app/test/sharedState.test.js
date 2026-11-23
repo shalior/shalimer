@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createOptimisticStore } = require('../src/context/optimisticStore.js');
-const { filterAndFlattenRows, openFirst, updateTodo } = require('../src/context/todoState.js');
+const { filterAndFlattenRows, openFirst, updateTodo, moveIdToIndex, orderTags } = require('../src/context/todoState.js');
 const { createTodoActions } = require('../src/context/todoActions.js');
 const {
   normalizeConfig,
@@ -524,6 +524,70 @@ describe('todoActions batch & Tier 2/3 operations', () => {
     assert.deepEqual(order(), [1, 2, 3]);
   });
 
+  it('moveIdToIndex and reorderTags reorder active tags, preserve archived tags, skip no-ops, and undo cleanly', async () => {
+    assert.deepEqual(moveIdToIndex([1, 2, 3, 4], 1, 0), [1, 2, 3, 4]);
+    assert.deepEqual(moveIdToIndex([1, 2, 3, 4], 1, 1), [1, 2, 3, 4]);
+    assert.deepEqual(moveIdToIndex([1, 2, 3, 4], 1, 3), [2, 3, 1, 4]);
+    assert.deepEqual(moveIdToIndex([1, 2, 3, 4], 1, 4), [2, 3, 4, 1]);
+    assert.deepEqual(moveIdToIndex([1, 2, 3, 4], 4, 0), [4, 1, 2, 3]);
+    assert.deepEqual(moveIdToIndex([1, 2, 3, 4], 3, 1), [1, 3, 2, 4]);
+
+    let snapshot = {
+      todos: [],
+      tags: [
+        { id: 1, name: 'alpha', archived: false },
+        { id: 2, name: 'old', archived: true },
+        { id: 3, name: 'beta', archived: false },
+        { id: 4, name: 'gamma', archived: false },
+      ],
+    };
+    assert.deepEqual(
+      orderTags(snapshot, [4, 1, 3]).tags.map((t) => t.id),
+      [4, 1, 3, 2]
+    );
+
+    const store = createOptimisticStore({ fetchSnapshot: async () => structuredClone(snapshot) });
+    await store.load();
+    const calls = [];
+    const actions = createTodoActions({
+      store,
+      call: async (method, url, body) => {
+        calls.push({ method, url, body });
+        if (method === 'POST' && url === '/tags/reorder') {
+          const map = new Map(snapshot.tags.map((t) => [t.id, t]));
+          const ordered = (body.ids || []).map((id) => map.get(id)).filter(Boolean);
+          const rest = snapshot.tags.filter((t) => !body.ids.includes(t.id));
+          snapshot = { ...snapshot, tags: [...ordered, ...rest] };
+        }
+        return { ok: true };
+      },
+      ai: { prioritize: async () => ({}), fixGrammar: async (x) => x },
+      ui: { select: () => {}, uncollapse: () => {}, rows: () => [], activeTag: () => null },
+    });
+
+    // Reorder active tags to [4, 1, 3] -> archived tag 2 stays at the tail
+    const msg = await actions.reorderTags([4, 1, 3]);
+    assert.equal(msg, 'Reordered tags. u to undo.');
+    assert.deepEqual(
+      store.getState().tags.map((t) => t.id),
+      [4, 1, 3, 2]
+    );
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0], { method: 'POST', url: '/tags/reorder', body: { ids: [4, 1, 3, 2] } });
+
+    // No-op reorder emits no extra API request
+    const noopMsg = await actions.reorderTags([4, 1, 3, 2]);
+    assert.equal(noopMsg, undefined);
+    assert.equal(calls.length, 1);
+
+    // 1-step undo restores original order including archived tag position
+    await actions.undo();
+    assert.deepEqual(
+      store.getState().tags.map((t) => t.id),
+      [1, 2, 3, 4]
+    );
+  });
+
   it('undo of deleting an archived tag re-archives it on the server', async () => {
     const tag = { id: 10, name: 'ops', color: '#7aa2f7', position: 1, archived: true };
     const store = createOptimisticStore({ fetchSnapshot: async () => ({ todos: [], tags: [tag] }) });
@@ -628,11 +692,14 @@ describe('workspaceConfig helpers and client parity', () => {
     assert.equal(otherWs.hideDone, false);
   });
 
-  it('keeps shared context modules identical between app/ and android-app/', () => {
+  it('keeps shared context modules and drag hook identical between app/ and android-app/', () => {
     for (const file of ['optimisticStore.js', 'todoState.js', 'todoActions.js', 'workspaceConfig.js']) {
       const desktop = fs.readFileSync(path.resolve(__dirname, '../src/context', file), 'utf8');
       const android = fs.readFileSync(path.resolve(__dirname, '../../android-app/src/context', file), 'utf8');
       assert.equal(desktop, android, `${file} should be identical in app/ and android-app/`);
     }
+    const desktopHook = fs.readFileSync(path.resolve(__dirname, '../src/hooks/useDragReorder.js'), 'utf8');
+    const androidHook = fs.readFileSync(path.resolve(__dirname, '../../android-app/src/hooks/useDragReorder.js'), 'utf8');
+    assert.equal(desktopHook, androidHook, 'useDragReorder.js should be identical in app/ and android-app/');
   });
 });
