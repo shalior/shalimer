@@ -34,7 +34,7 @@ describe.skipIf(!binaryExists)("shalimer-backend binary", () => {
 		const stdout = await new Response(proc.stdout).text();
 		await proc.exited;
 
-		expect(stdout.trim()).toBe("0.9.2");
+		expect(stdout.trim()).toBe("0.9.3");
 	});
 
 	it("serve subcommands responds to /up, POST and GET /api/todos", async () => {
