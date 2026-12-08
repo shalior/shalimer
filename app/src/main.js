@@ -491,6 +491,16 @@ ipcMain.handle('attachments:save-all', (_event, data) => {
 });
 
 ipcMain.handle('attachments:open', async (_event, filePath) => {
+  if (typeof filePath !== 'string' || !filePath) {
+    return { error: 'Invalid attachment path.' };
+  }
+  const all = readAttachments();
+  const isRegistered = Object.values(all).some(
+    (list) => Array.isArray(list) && list.some((att) => att?.path === filePath),
+  );
+  if (!isRegistered) {
+    return { error: 'Attachment is not registered in the current workspace.' };
+  }
   try {
     const err = await shell.openPath(filePath);
     if (err) return { error: err };

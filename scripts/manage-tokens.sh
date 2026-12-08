@@ -150,9 +150,9 @@ print(f"  • Token    : Choose one of the tokens above")
 print()
 print(f"{bold}Test via curl:{reset}")
 if tokens:
-    print(f"  curl -k -H \"Authorization: Bearer {tokens[0]}\" {base_url}/api/todos")
+    print(f"  curl -H \"Authorization: Bearer {tokens[0]}\" {base_url}/api/todos")
 else:
-    print(f"  curl -k {base_url}/up")
+    print(f"  curl {base_url}/up")
 PYEOF
 }
 

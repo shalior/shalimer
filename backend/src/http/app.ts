@@ -90,6 +90,26 @@ const reorderSchema = z.object({
 const sha256 = (value: string) =>
 	crypto.createHash("sha256").update(value).digest();
 
+function isLocalOrigin(origin: string): boolean {
+	try {
+		const url = new URL(origin);
+		if (
+			url.protocol !== "http:" &&
+			url.protocol !== "https:" &&
+			url.protocol !== "capacitor:"
+		) {
+			return false;
+		}
+		return (
+			url.hostname === "localhost" ||
+			url.hostname === "127.0.0.1" ||
+			url.hostname === "[::1]"
+		);
+	} catch {
+		return false;
+	}
+}
+
 /**
  * Checks the bearer token against every accepted token. Comparing fixed-length
  * hashes with timingSafeEqual leaks neither the token nor its length.
@@ -148,7 +168,13 @@ export function createApp(ctx: AppContext, options: AppOptions = {}): Hono {
 	app.use(
 		"*",
 		cors({
-			origin: (origin) => origin || "*",
+			origin: (origin) => {
+				if (!origin) return tokenHashes.length > 0 ? "*" : "";
+				if (tokenHashes.length > 0 || isLocalOrigin(origin)) {
+					return origin;
+				}
+				return "";
+			},
 			allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 			allowHeaders: [
 				"Content-Type",

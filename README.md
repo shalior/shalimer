@@ -156,7 +156,7 @@ Configure `DOMAIN_URL`, `RELEASE_VERSION` (`SHALIMER_VERSION`), and `NGINX_CONF`
 
 ```sh
 # Pin a specific GitHub Release tag (default: latest)
-sudo ./deploy.sh --version v0.9.0 --url https://example.com/shalimer
+sudo ./deploy.sh --version v0.9.3 --url https://example.com/shalimer
 
 # Subpath on an existing domain Nginx config (NGINX_CONF auto-detected from host if omitted)
 sudo ./deploy.sh --url https://example.com/shalimer --nginx-conf /etc/nginx/sites-enabled/example.com
@@ -196,7 +196,7 @@ shalimer-tokens generate 3
 
 ## MCP
 
-The server exposes `list-todos`, `add-todo`, `update-todo`, `complete-todo`, `delete-todo`, `reorder-todos`, `add-subtask`, `update-subtask`, `complete-subtask`, `delete-subtask`, `list-subtasks`, `list-tags`, `create-tag`, `update-tag`, `delete-tag`, `add-tag-to-todo`, and `remove-tag-from-todo`. It uses the same database as the app.
+The server exposes `list-todos`, `get-todo`, `add-todo`, `update-todo`, `complete-todo`, `delete-todo`, `reorder-todos`, `add-subtask`, `update-subtask`, `complete-subtask`, `delete-subtask`, `list-subtasks`, `reorder-subtasks`, `list-tags`, `reorder-tags`, `create-tag`, `update-tag`, `delete-tag`, `add-tag-to-todo`, and `remove-tag-from-todo`. It uses the same database as the app.
 
 ```json
 {

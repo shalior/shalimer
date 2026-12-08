@@ -26,7 +26,7 @@ SAVED_BASE_URL_FILE="/etc/shalimer/base-url"
 # Leave empty to auto-detect from the hostname in DOMAIN_URL.
 NGINX_CONF="${NGINX_CONF:-}"
 
-# GitHub repository and release tag to install from (e.g. "latest", "v0.9.0", "0.9.0").
+# GitHub repository and release tag to install from (e.g. "latest", "v0.9.3", "0.9.3").
 GITHUB_REPO="${GITHUB_REPO:-shalior/shalimer}"
 RELEASE_VERSION="${RELEASE_VERSION:-${SHALIMER_VERSION:-latest}}"
 
@@ -118,7 +118,7 @@ Environment Variables:
 Examples:
   sudo ./deploy.sh --url https://example.com/shalimer
   sudo ./deploy.sh                  # redeploy latest release using the saved URL
-  sudo ./deploy.sh --version v0.9.0 --url https://example.com/shalimer
+  sudo ./deploy.sh --version v0.9.3 --url https://example.com/shalimer
   sudo ./deploy.sh --url https://example.com/shalimer --nginx-conf /etc/nginx/sites-enabled/example.com
   sudo ./deploy.sh --url https://todo.example.com --create-nginx
   sudo DOMAIN_URL="https://todo.example.com" CREATE_NGINX_CONF=true ./deploy.sh
@@ -235,7 +235,7 @@ if [ "${RELEASE_VERSION}" != "latest" ] && [[ "${RELEASE_VERSION}" != v* ]]; the
   RELEASE_VERSION="v${RELEASE_VERSION}"
 fi
 if ! [[ "${RELEASE_VERSION}" =~ ^(latest|v[A-Za-z0-9._-]+)$ ]]; then
-  echo -e "${RED}Error: Invalid release version '${RELEASE_VERSION}'. Use 'latest' or a tag like 'v0.9.0'.${RESET}" >&2
+  echo -e "${RED}Error: Invalid release version '${RELEASE_VERSION}'. Use 'latest' or a tag like 'v0.9.3'.${RESET}" >&2
   exit 1
 fi
 
@@ -668,9 +668,6 @@ echo -e "${GREEN}✓ shalimer.service is active and running.${RESET}"
 
 # 8. Nginx reverse proxy configuration
 echo -e "\n${BOLD}[6/6] Updating Nginx configuration for ${DOMAIN_NETLOC}${URL_PATH:-/}...${RESET}"
-
-# Clean up any misplaced backups in sites-enabled (nginx.conf loads /etc/nginx/sites-enabled/*)
-rm -f /etc/nginx/sites-enabled/*.bak* /etc/nginx/sites-enabled/*~ 2>/dev/null || true
 
 CREATED_NGINX_FILE=""
 CREATED_NGINX_SYMLINK=""

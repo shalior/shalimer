@@ -75,7 +75,7 @@ npm run build:apk   # Build unsigned debug APK (requires JDK 21 & Android SDK)
    - Changes to any of those files must keep `app/src/context/` and `android-app/src/context/` byte-identical.
 
 3. **Keep keybindings documentation in sync.**
-   - Any keyboard shortcut added or modified in `app/src/App.jsx` must also be updated in `app/src/components/HelpModal.jsx` and the keys table in [README.md](README.md).
+   - Any keyboard shortcut added or modified in `app/src/components/App.jsx` must also be updated in `app/src/components/HelpModal.jsx` and the keys table in [README.md](README.md).
 
 4. **Never commit personal data or secrets.**
    - Never include tokens, API keys, private hostnames/URLs, chat IDs, or personal machine paths in source, configs, or tests.

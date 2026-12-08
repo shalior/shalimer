@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Disabled Android backups (`android:allowBackup="false"`) so stored workspace tokens and AI keys are not backed up
+- Restricted backend CORS to loopback origins when running in `--no-auth` mode
+- Validated `attachments:open` IPC paths against registered workspace attachments in the Electron main process
+- Removed `-k` (insecure TLS) from curl examples printed by `shalimer-tokens list`
+
+### Changed
+
+- Clarified Electron credential-handling guarantees in `SECURITY.md` and `AGENTS.md`
+- Updated `CONTRIBUTING.md`, `README.md`, `deploy.sh`, and `.env.example` for public release consistency
+
+## [0.9.3] - 2026-11-23
+
+### Added
+
+- Drag-hold-drop tag reordering across desktop and Android
+
+## [0.9.2] - 2026-11-15
+
+### Fixed
+
+- Added fallback from `json_schema` response format when unsupported by an OpenAI-compatible AI API
+
+## [0.9.1] - 2026-11-15
+
 ### Added
 
 - Default item numbering/indexing guidance and subtask encouragement in MCP server instructions and tool descriptions
@@ -20,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `deploy.sh` to download, SHA-256 verify, and atomically install prebuilt GitHub Release backend binaries (`linux-x64` / `linux-arm64`) instead of building with Bun on the server
 - Rebranded package metadata, app ID (`io.github.shalior.shalimer`), and repository links to `shalior/shalimer`
 - Removed personal server defaults, channel IDs, and local filesystem paths from repository defaults and documentation
+
+### Fixed
+
+- Updated Flow 28 E2E test selectors for glyph archive buttons
 
 ### Removed
 
@@ -153,23 +183,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Markdown descriptions, preview modal, subtask notes, and expanded MCP server tools
 - Arch Linux (`.pkg.tar.zst` & `AppImage`) packaging, React 19 + Tailwind CSS v4 Electron UI rewrite, standalone Bun backend (`shalimer-backend`), and client-side AI configuration
 
-[Unreleased]: https://github.com/shalior/shalimer/compare/v0.9.0...HEAD
-[0.9.0]: https://github.com/shalior/shalimer/compare/v0.8.12...v0.9.0
-[0.8.12]: https://github.com/shalior/shalimer/compare/v0.8.11...v0.8.12
-[0.8.11]: https://github.com/shalior/shalimer/compare/v0.8.10...v0.8.11
-[0.8.10]: https://github.com/shalior/shalimer/compare/v0.8.9...v0.8.10
-[0.8.9]: https://github.com/shalior/shalimer/compare/v0.8.8...v0.8.9
-[0.8.8]: https://github.com/shalior/shalimer/compare/v0.8.7...v0.8.8
-[0.8.7]: https://github.com/shalior/shalimer/compare/v0.8.6...v0.8.7
-[0.8.6]: https://github.com/shalior/shalimer/compare/v0.8.5...v0.8.6
-[0.8.5]: https://github.com/shalior/shalimer/compare/v0.8.4...v0.8.5
-[0.8.4]: https://github.com/shalior/shalimer/compare/v0.8.3...v0.8.4
-[0.8.3]: https://github.com/shalior/shalimer/compare/v0.8.2...v0.8.3
-[0.8.2]: https://github.com/shalior/shalimer/compare/v0.8.1...v0.8.2
-[0.8.1]: https://github.com/shalior/shalimer/compare/v0.8.0...v0.8.1
-[0.8.0]: https://github.com/shalior/shalimer/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/shalior/shalimer/compare/v0.6.1...v0.7.0
-[0.6.1]: https://github.com/shalior/shalimer/compare/v0.5.0...v0.6.1
-[0.5.0]: https://github.com/shalior/shalimer/compare/v0.4.0...v0.5.0
-[0.4.0]: https://github.com/shalior/shalimer/compare/v0.2.0...v0.4.0
-[0.2.0]: https://github.com/shalior/shalimer/releases/tag/v0.2.0
+[Unreleased]: https://github.com/shalior/shalimer/compare/v0.9.2...HEAD
+[0.9.2]: https://github.com/shalior/shalimer/compare/v0.9.1...v0.9.2
+[0.9.1]: https://github.com/shalior/shalimer/releases/tag/v0.9.1

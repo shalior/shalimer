@@ -435,4 +435,22 @@ describe("Todo API", () => {
 			"http://localhost",
 		);
 	});
+
+	it("restricts CORS to loopback origins when running without tokens", async () => {
+		const localRes = await app.request("/api/todos", {
+			method: "GET",
+			headers: { Origin: "http://localhost:5173" },
+		});
+		expect(localRes.status).toBe(200);
+		expect(localRes.headers.get("access-control-allow-origin")).toBe(
+			"http://localhost:5173",
+		);
+
+		const externalRes = await app.request("/api/todos", {
+			method: "GET",
+			headers: { Origin: "https://evil.example" },
+		});
+		expect(externalRes.status).toBe(200);
+		expect(externalRes.headers.get("access-control-allow-origin")).toBeNull();
+	});
 });
