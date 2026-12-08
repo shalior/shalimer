@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-08
+
+### Added
+
+- Drag-hold-drop tag reordering across desktop and Android
+
 ### Security
 
 - Disabled Android backups (`android:allowBackup="false"`) so stored workspace tokens and AI keys are not backed up
@@ -18,12 +24,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Clarified Electron credential-handling guarantees in `SECURITY.md` and `AGENTS.md`
 - Updated `CONTRIBUTING.md`, `README.md`, `deploy.sh`, and `.env.example` for public release consistency
-
-## [0.9.3] - 2026-11-23
-
-### Added
-
-- Drag-hold-drop tag reordering across desktop and Android
 
 ## [0.9.2] - 2026-11-15
 
@@ -183,6 +183,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Markdown descriptions, preview modal, subtask notes, and expanded MCP server tools
 - Arch Linux (`.pkg.tar.zst` & `AppImage`) packaging, React 19 + Tailwind CSS v4 Electron UI rewrite, standalone Bun backend (`shalimer-backend`), and client-side AI configuration
 
-[Unreleased]: https://github.com/shalior/shalimer/compare/v0.9.2...HEAD
+[Unreleased]: https://github.com/shalior/shalimer/compare/v0.9.3...HEAD
+[0.9.3]: https://github.com/shalior/shalimer/compare/v0.9.2...v0.9.3
 [0.9.2]: https://github.com/shalior/shalimer/compare/v0.9.1...v0.9.2
 [0.9.1]: https://github.com/shalior/shalimer/releases/tag/v0.9.1
